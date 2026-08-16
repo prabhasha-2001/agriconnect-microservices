@@ -1,0 +1,200 @@
+version: "3.9"
+name: agroconnect-microservices
+
+networks:
+  agroconnect-microservices-net:
+    driver: bridge
+
+services:
+
+  # ---------------- DATABASES ----------------
+  farmer-mysql:
+    image: mysql:8.0
+    container_name: agroconnect-microservices-farmer-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: agri_farmer_db
+    networks: [agroconnect-microservices-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  crop-mysql:
+    image: mysql:8.0
+    container_name: agroconnect-microservices-crop-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: agri_crop_db
+    networks: [agroconnect-microservices-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  disease-mysql:
+    image: mysql:8.0
+    container_name: agroconnect-microservices-disease-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: agri_disease_db
+    networks: [agroconnect-microservices-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  market-mysql:
+    image: mysql:8.0
+    container_name: agroconnect-microservices-market-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: agri_market_db
+    networks: [agroconnect-microservices-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-mysql:
+    image: mysql:8.0
+    container_name: agroconnect-microservices-notification-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: agri_notification_db
+    networks: [agroconnect-microservices-net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------------- MICROSERVICES ----------------
+  farmer-service:
+    build: ./farmer-service
+    container_name: agroconnect-microservices-farmer-service
+    environment:
+      DB_HOST: farmer-mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      FARMER_API_KEY: ${FARMER_API_KEY:-AGRI-FARMER-KEY}
+    depends_on:
+      farmer-mysql:
+        condition: service_healthy
+    networks: [agroconnect-microservices-net]
+    ports: ["8081:8081"]
+
+  crop-service:
+    build: ./crop-service
+    container_name: agroconnect-microservices-crop-service
+    environment:
+      DB_HOST: crop-mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      CROP_API_KEY: ${CROP_API_KEY:-AGRI-CROP-KEY}
+    depends_on:
+      crop-mysql:
+        condition: service_healthy
+    networks: [agroconnect-microservices-net]
+    ports: ["8082:8082"]
+
+  disease-service:
+    build: ./disease-service
+    container_name: agroconnect-microservices-disease-service
+    environment:
+      DB_HOST: disease-mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      DISEASE_API_KEY: ${DISEASE_API_KEY:-AGRI-DISEASE-KEY}
+    depends_on:
+      disease-mysql:
+        condition: service_healthy
+    networks: [agroconnect-microservices-net]
+    ports: ["8083:8083"]
+
+  market-service:
+    build: ./market-service
+    container_name: agroconnect-microservices-market-service
+    environment:
+      DB_HOST: market-mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MARKET_API_KEY: ${MARKET_API_KEY:-AGRI-MARKET-KEY}
+    depends_on:
+      market-mysql:
+        condition: service_healthy
+    networks: [agroconnect-microservices-net]
+    ports: ["8084:8084"]
+
+  notification-service:
+    build: ./notification-service
+    container_name: agroconnect-microservices-notification-service
+    environment:
+      DB_HOST: notification-mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      NOTIFICATION_API_KEY: ${NOTIFICATION_API_KEY:-AGRI-NOTIFICATION-KEY}
+    depends_on:
+      notification-mysql:
+        condition: service_healthy
+    networks: [agroconnect-microservices-net]
+    ports: ["8085:8085"]
+
+  # ---------------- OAUTH 2.0 AUTHORIZATION SERVER ----------------
+  auth-server:
+    build: ./auth-server
+    container_name: agroconnect-microservices-auth-server
+    environment:
+      AUTH_SERVER_ISSUER: http://localhost:9000
+    networks: [agroconnect-microservices-net]
+    ports: ["9000:9000"]
+
+  # ---------------- API GATEWAY ----------------
+  api-gateway:
+    build: ./api-gateway
+    container_name: agroconnect-microservices-api-gateway
+    environment:
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: DEBUG
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_CLOUD_GATEWAY: DEBUG
+      LOGGING_LEVEL_REACTOR_NETTY_HTTP_SERVER: DEBUG
+      FARMER_SERVICE_HOST: farmer-service
+      CROP_SERVICE_HOST: crop-service
+      DISEASE_SERVICE_HOST: disease-service
+      MARKET_SERVICE_HOST: market-service
+      NOTIFICATION_SERVICE_HOST: notification-service
+      FARMER_API_KEY: ${FARMER_API_KEY:-AGRI-FARMER-KEY}
+      CROP_API_KEY: ${CROP_API_KEY:-AGRI-CROP-KEY}
+      DISEASE_API_KEY: ${DISEASE_API_KEY:-AGRI-DISEASE-KEY}
+      MARKET_API_KEY: ${MARKET_API_KEY:-AGRI-MARKET-KEY}
+      NOTIFICATION_API_KEY: ${NOTIFICATION_API_KEY:-AGRI-NOTIFICATION-KEY}
+      AUTH_SERVER_JWK_SET_URI: http://auth-server:9000/oauth2/jwks
+      AUTH_SERVER_ISSUER: http://localhost:9000
+    depends_on:
+      - auth-server
+      - farmer-service
+      - crop-service
+      - disease-service
+      - market-service
+      - notification-service
+    networks: [agroconnect-microservices-net]
+    ports: ["8080:8080"]
+
+  # ---------------- FRONTEND ----------------
+  frontend:
+    build: ./frontend
+    container_name: agroconnect-microservices-frontend
+    environment:
+      REACT_APP_GATEWAY_URL: http://localhost:8080
+    depends_on:
+      - api-gateway
+    networks: [agroconnect-microservices-net]
+    ports: ["3000:3000"]
