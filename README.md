@@ -94,15 +94,20 @@ Password: admin123
 - RSA token signing
 - Gateway token validation
 
+
 ### API Keys
 
-| Service | API Key |
-|----------|----------|
-| Farmer | AGRI-FARMER-KEY |
-| Crop | AGRI-CROP-KEY |
-| Disease | AGRI-DISEASE-KEY |
-| Market | AGRI-MARKET-KEY |
-| Notification | AGRI-NOTIFICATION-KEY |
+Each microservice requires an API key for service-to-service communication.
+
+| Service | Environment Variable |
+|---|---|
+| Farmer | `FARMER_API_KEY` |
+| Crop | `CROP_API_KEY` |
+| Disease | `DISEASE_API_KEY` |
+| Market | `MARKET_API_KEY` |
+| Notification | `NOTIFICATION_API_KEY` |
+
+> **Note:** Actual API keys are not included in this repository. Configure them using environment variables or a `.env` file.
 
 ## Database Architecture
 
