@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: farmer-service
+          uri: http://${FARMER_SERVICE_HOST:localhost}:8081
+          predicates:
+            - Path=/api/farmers/**
+          filters:
+            - StripPrefix=1
+            - AddRequestHeader=X-API-KEY, ${FARMER_API_KEY:changeme}
+
+        - id: crop-service
+          uri: http://${CROP_SERVICE_HOST:localhost}:8082
+          predicates:
+            - Path=/api/crops/**
+          filters:
+            - StripPrefix=1
+            - AddRequestHeader=X-API-KEY, ${CROP_API_KEY:changeme}
+
+        - id: disease-service
+          uri: http://${DISEASE_SERVICE_HOST:localhost}:8083
+          predicates:
+            - Path=/api/diseases/**
+          filters:
+            - StripPrefix=1
+            - AddRequestHeader=X-API-KEY, ${DISEASE_API_KEY:changeme}
+
+        - id: market-service
+          uri: http://${MARKET_SERVICE_HOST:localhost}:8084
+          predicates:
+            - Path=/api/market-prices/**
+          filters:
+            - StripPrefix=1
+            - AddRequestHeader=X-API-KEY, ${MARKET_API_KEY:changeme}
+
+        - id: notification-service
+          uri: http://${NOTIFICATION_SERVICE_HOST:localhost}:8085
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - StripPrefix=1
+            - AddRequestHeader=X-API-KEY, ${NOTIFICATION_API_KEY:changeme}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_SERVER_JWK_SET_URI:http://auth-server:9000/oauth2/jwks}
+          issuer-uri: ${AUTH_SERVER_ISSUER:http://localhost:9000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
