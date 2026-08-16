@@ -75,14 +75,12 @@ Farmer Crop Disease Market Notification
 
 ```text
 Username: farmer1
-Password: password123
 ```
 
 ### Admin User
 
 ```text
 Username: admin
-Password: admin123
 ```
 
 ## Security
